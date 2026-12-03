@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlipCard Numerasi "Dengar & Hitung" - Edisi Kepulauan Riau</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome untuk Ikon Interaktif -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 50%, #fefce8 100%);
+      user-select: none; /* Mencegah seleksi teks tidak sengaja saat menyentuh layar PID */
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .perspective-1000 {
+      perspective: 1200px;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    @keyframes popInCard {
+      0% { opacity: 0; transform: scale(0.85) rotateY(-90deg); }
+      100% { opacity: 1; transform: scale(1) rotateY(0deg); }
+    }
+    .animate-pop-flip {
+      animation: popInCard 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 overflow-x-hidden">
+
+  <!-- HEADER / TOP BAR -->
+  <header class="bg-white/95 backdrop-blur-md border-b-2 border-indigo-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Judul & Identitas -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 text-white flex items-center justify-center shadow-md border border-indigo-200">
+          <i class="fa-solid fa-calculator text-lg sm:text-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight">
+            FlipCard Numerasi <span class="text-indigo-700">"Dengar & Hitung"</span>
+          </h1>
+          <p class="text-xs text-slate-600 font-medium">
+            Konteks Kepulauan Riau &bull; Selesai: <strong id="completedCountText" class="text-indigo-700">0/150</strong>
+          </p>
+        </div>
+      </div>
+
+      <!-- Tab Pilihan Tingkat Bintang (Tampil 50 Kartu dalam 1 Layar) -->
+      <div class="flex items-center gap-1.5 sm:gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200" id="starTabs">
+        <!-- Tab Bintang 1, 2, 3 dirender lewat JavaScript -->
+      </div>
+
+      <!-- Kontrol Cepat di Header -->
+      <div class="flex items-center gap-2">
+        <button onclick="pickRandomCard()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+          <i class="fa-solid fa-shuffle"></i>
+          <span>Acak</span>
+        </button>
+
+        <button onclick="resetProgress()" title="Reset status kartu selesai" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-700 font-semibold text-xs sm:text-sm flex items-center gap-1.5 border border-rose-200 transition cursor-pointer">
+          <i class="fa-solid fa-rotate-right"></i>
+          <span class="hidden md:inline">Reset</span>
+        </button>
+
+        <button onclick="toggleFullScreen()" title="Mode Layar Penuh PID" class="p-2 sm:p-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-white transition cursor-pointer">
+          <i id="fullscreenIcon" class="fa-solid fa-expand text-sm sm:text-base"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN STAGE: PAPAN 50 NOMOR KARTU DALAM 1 LAYAR -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 flex flex-col justify-center">
+    <div id="cardsWallContainer" class="w-full">
+      <!-- 50 kartu untuk tingkat bintang aktif dirender dalam 1 layar di sini -->
+    </div>
+  </main>
+
+  <!-- ================= OVERLAY / MODAL KARTU TERBUKA ================= -->
+  <div id="activeCardModal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6" onclick="handleBackdropClick(event)">
+    <div class="w-full max-w-4xl perspective-1000 my-auto" onclick="event.stopPropagation()">
+
+      <div id="modalCardBox" class="animate-pop-flip bg-white shadow-2xl border-4 border-indigo-500 rounded-3xl p-5 sm:p-8 flex flex-col justify-between text-slate-800 max-h-[90vh]">
+
+        <!-- Header Kartu Terbuka -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span id="backCardNumber" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-display font-extrabold text-base sm:text-xl shadow-sm">
+              KARTU ★ #1
+            </span>
+            <div>
+              <span id="backTopicLabel" class="font-bold text-slate-800 text-sm sm:text-base uppercase tracking-wide block leading-tight">
+                OPERASI BILANGAN
+              </span>
+              <span id="backCategorySub" class="text-xs text-slate-500 font-medium">
+                Domain: Bilangan & Aritmetika • Kepulauan Riau
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="backDifficultyBadge" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs sm:text-sm">
+              TINGKAT: ★ (Mudah)
+            </span>
+            <button onclick="closeCardModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-bold text-xs sm:text-sm flex items-center gap-2 shadow-sm transition cursor-pointer">
+              <i class="fa-solid fa-table-cells"></i>
+              <span>Tutup & Pilih Nomor Lain</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Konten Utama Kartu -->
+        <div class="flex-1 overflow-y-auto custom-scroll my-4 space-y-4 pr-1">
+
+          <!-- KOTAK KUNING: STIMULUS CERITA NUMERASI -->
+          <div class="rounded-2xl bg-amber-50 border-2 border-amber-400 p-4 sm:p-5 shadow-sm relative">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2 text-amber-800 font-extrabold text-xs sm:text-sm uppercase tracking-wider">
+                <i class="fa-solid fa-volume-high text-amber-600 text-base"></i>
+                <span>Informasi Soal (Bacakan Maksimal 2x)</span>
+              </div>
+
+              <!-- Kontrol Pedagogis Guru -->
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btnReadCount" onclick="incrementReadCount()" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                  <i class="fa-solid fa-check-double"></i>
+                  <span>Dibaca: <strong id="readCounterText">0/2</strong></span>
+                </button>
+
+                <button id="btnSpeak" onclick="speakStimulus()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                  <i id="speakIcon" class="fa-solid fa-play"></i>
+                  <span id="speakText">Putar Suara</span>
+                </button>
+
+                <button id="btnToggleStimulus" onclick="toggleStimulusVisibility()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 active:scale-95 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                  <i id="eyeIcon" class="fa-solid fa-eye-slash"></i>
+                  <span id="eyeText">Sembunyikan Teks</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="stimulusTextWrapper" class="transition-all duration-300">
+              <p id="backStimulusText" class="text-slate-900 font-semibold text-lg sm:text-2xl leading-relaxed">
+                "Harga satu porsi siput gonggong rebus adalah Rp25.000,00."
+              </p>
+            </div>
+
+            <div id="stimulusHiddenPlaceholder" class="hidden py-4 px-3 rounded-xl bg-amber-100/70 border border-dashed border-amber-400 text-center">
+              <p class="text-amber-900 font-bold text-base sm:text-lg flex items-center justify-center gap-2">
+                <i class="fa-solid fa-ear-listen text-xl text-amber-600"></i>
+                <span>Mode Menyimak Aktif — Catat angka-angka penting yang dibacakan Guru!</span>
+              </p>
+              <p class="text-xs sm:text-sm text-amber-700 mt-1">
+                Klik tombol <strong>"Tampilkan Teks"</strong> di atas untuk mengecek soal cerita.
+              </p>
+            </div>
+          </div>
+
+          <!-- KOTAK PERTANYAAN NUMERASI -->
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="font-display font-extrabold text-indigo-800 text-sm sm:text-base uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-square-root-variable text-indigo-600 text-lg"></i>
+                <span>Pertanyaan Hitungan</span>
+              </h3>
+              <button id="btnToggleAnswer" onclick="toggleAnswerBox()" class="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+                <i id="ansIcon" class="fa-solid fa-lightbulb"></i>
+                <span id="ansBtnText">Lihat Kunci & Cara</span>
+              </button>
+            </div>
+
+            <ol id="backQuestionsList" class="space-y-2.5">
+              <!-- Daftar pertanyaan dirender lewat JavaScript -->
+            </ol>
+
+            <!-- KOTAK PEMBAHASAN & KUNCI JAWABAN (TERSEMBUNYI DEFAULT) -->
+            <div id="answerBoxWrapper" class="hidden mt-4 p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-400 text-emerald-950">
+              <div class="flex items-center gap-2 font-extrabold text-xs sm:text-sm uppercase tracking-wider text-emerald-800 mb-1.5">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                <span>Kunci Jawaban & Langkah Penyelesaian</span>
+              </div>
+              <div id="backAnswerText" class="text-sm sm:text-lg font-semibold leading-relaxed space-y-1">
+                <!-- Pembahasan dirender lewat JavaScript -->
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Footer Kartu Terbuka -->
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <button id="btnMarkDone" onclick="toggleCardCompleted()" class="px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center gap-2 transition cursor-pointer border">
+            <i class="fa-regular fa-circle-check text-lg"></i>
+            <span>Tandai Kartu Selesai</span>
+          </button>
+
+          <button onclick="closeCardModal()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-sm sm:text-base flex items-center gap-2 shadow-sm transition cursor-pointer">
+            <span>Kembali ke Daftar Kartu</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DATA & LOGIKA APLIKASI (150 SOAL NUMERASI KONTEKS KEPRI) ================= -->
+  <script>
+    const rawCardsByStar = {
+      // =========================================================================
+      // BINTANG 1 (★): 50 SOAL NUMERASI DASAR - OPERASI HITUNG, WAKTU, & SATUAN
+      // =========================================================================
+      1: [
+        { topic: "HARGA KULINER KEPRI", cat: "Bilangan & Uang", stimulus: "Di kedai tepi laut Tanjungpinang, harga 1 porsi siput gonggong rebus adalah Rp25.000,00 dan segelas Teh Obeng harganya Rp6.000,00.", questions: ["Berapa total uang yang harus dibayar jika membeli 1 porsi gonggong dan 1 gelas Teh Obeng?", "Jika membayar dengan uang Rp50.000,00, berapa uang kembaliannya?"], answer: "1) Rp25.000 + Rp6.000 = Rp31.000,00.  2) Kembalian: Rp50.000 - Rp31.000 = Rp19.000,00." },
+        { topic: "PENYEBERANGAN POMPONG", cat: "Waktu & Durasi", stimulus: "Perahu pompong berangkat dari Dermaga Tanjungpinang menuju Pulau Penyengat pukul 08.15 pagi dan menempuh perjalanan selama 12 menit.", questions: ["Pukul berapa perahu pompong tiba di Pulau Penyengat?"], answer: "08.15 + 12 menit = Pukul 08.27 pagi." },
+        { topic: "JEMBATAN BARELANG", cat: "Pengukuran Panjang", stimulus: "Panjang Jembatan Tengku Fisabilillah (Jembatan 1 Barelang) adalah 642 meter, sedangkan panjang Jembatan Nara Singa (Jembatan 2 Barelang) adalah 420 meter.", questions: ["Berapa meter selisih panjang kedua jembatan tersebut?", "Berapa meter jumlah panjang kedua jembatan jika digabungkan?"], answer: "1) Selisih: 642 - 420 = 222 meter.  2) Jumlah: 642 + 420 = 1.062 meter." },
+        { topic: "OLEH-OLEH OTAK-OTAK", cat: "Perkalian Dasar", stimulus: "Ibu membeli 4 ikat otak-otak khas Tanjungpinang untuk oleh-oleh. Setiap ikat berisi 15 bungkus otak-otak.", questions: ["Berapa jumlah seluruh bungkus otak-otak yang dibeli Ibu?"], answer: "4 ikat × 15 bungkus = 60 bungkus otak-otak." },
+        { topic: "PENUMPANG KAPAL FERI", cat: "Penjumlahan & Pengurangan", stimulus: "Sebuah kapal feri dari Pelabuhan Sri Bintan Pura membawa 145 penumpang. Saat singgah di pelabuhan transit, 38 penumpang turun dan 27 penumpang baru naik.", questions: ["Berapa jumlah penumpang di dalam kapal feri sekarang?"], answer: "145 - 38 + 27 = 134 penumpang." },
+        { topic: "HASIL TANGKAPAN NELAYAN", cat: "Satuan Berat", stimulus: "Nelayan di Desa Pengudang Bintan menangkap 35 kilogram ikan bilis pada pagi hari dan 48 kilogram lagi pada sore hari.", questions: ["Berapa kilogram total hasil tangkapan ikan bilis nelayan hari itu?"], answer: "35 kg + 48 kg = 83 kilogram." },
+        { topic: "KUE BATANG BURUK", cat: "Pembagian Dasar", stimulus: "Nenek membuat 96 buah Kue Batang Buruk dan memasukkannya sama banyak ke dalam 6 buah toples kaca.", questions: ["Berapa buah isi kue di dalam setiap toples?"], answer: "96 ÷ 6 = 16 buah kue per toples." },
+        { topic: "TINGGI GUNUNG DAIK", cat: "Perbandingan Bilangan", stimulus: "Ketinggian Gunung Daik di Pulau Lingga mencapai 1.165 meter di atas permukaan laut, sedangkan Bukit Cermin di Tanjungpinang tingginya 115 meter.", questions: ["Berapa meter selisih ketinggian Gunung Daik dan Bukit Cermin?"], answer: "1.165 - 115 = 1.050 meter." },
+        { topic: "WISATA PANTAI TRIKORA", cat: "Bilangan & Uang", stimulus: "Tiket masuk kendaraan roda empat ke kawasan Pantai Trikora Bintan adalah Rp15.000,00, sedangkan sewa pondok santai harganya Rp50.000,00.", questions: ["Berapa total biaya yang dikeluarkan keluarga Budi untuk masuk membawa 1 mobil dan menyewa 1 pondok?"], answer: "Rp15.000 + Rp50.000 = Rp65.000,00." },
+        { topic: "LUTI GENDANG BATAM", cat: "Perkalian & Penjumlahan", stimulus: "Sebuah kotak oleh-oleh berisi 10 buah roti luti gendang. Jika Kakak membeli 3 kotak dan masih mendapat bonus 4 buah dari penjual, berapa total luti gendang yang didapat Kakak?", questions: ["Hitung jumlah seluruh roti luti gendang yang diterima Kakak!"], answer: "(3 × 10) + 4 = 30 + 4 = 34 buah luti gendang." },
+        { topic: "JADWAL FERI BATAM-BINTAN", cat: "Waktu & Durasi", stimulus: "Kapal cepat dari Pelabuhan Telaga Punggur Batam berangkat pukul 10.40 dan tiba di Tanjung Uban Bintan pukul 10.58.", questions: ["Berapa menit lama perjalanan kapal cepat tersebut?"], answer: "10.58 - 10.40 = 18 menit." },
+        { topic: "KOLEKSI PATUNG VIHARA", cat: "Pengurangan Bilangan", stimulus: "Di Vihara Ksitigarbha Bodhisattva Tanjungpinang terdapat sekitar 500 patung arahat. Sebanyak 175 patung berada di barisan depan.", questions: ["Berapa banyak patung yang berada di barisan tengah dan belakang?"], answer: "500 - 175 = 325 patung." },
+        { topic: "PENANAMAN MANGROVE", cat: "Perkalian Dasar", stimulus: "Siswa SMP mengikuti gerakan menanam bakau di pesisir Dompak. Terdapat 12 kelompok siswa dan setiap kelompok menanam 25 bibit bakau.", questions: ["Berapa total bibit bakau yang berhasil ditanam seluruh siswa?"], answer: "12 × 25 = 300 bibit bakau." },
+        { topic: "BELANJA MIE TAREMPA", cat: "Bilangan & Uang", stimulus: "Harga 1 porsi Mie Tarempa spesial adalah Rp18.000,00. Ayah memesan 3 porsi Mie Tarempa untuk makan siang bersama keluarga.", questions: ["Berapa total harga yang harus dibayar Ayah?"], answer: "3 × Rp18.000 = Rp54.000,00." },
+        { topic: "LOMBA SAMPAN LAYAR", cat: "Satuan Waktu", stimulus: "Dalam lomba sampan layar tradisional di Karimun, perahu tim A mencapai garis finis dalam waktu 1 jam 25 menit.", questions: ["Berapa menit total waktu tempuh perahu tim A?"], answer: "1 jam = 60 menit. Jadi 60 + 25 = 85 menit." },
+        { topic: "BAJU KURUNG MELAYU", cat: "Perkalian Dasar", stimulus: "Penjahit seragam sekolah membuat 24 helai Baju Kurung Cekak Musang. Setiap baju membutuhkan 5 buah kancing hias.", questions: ["Berapa banyak kancing hias yang dibutuhkan untuk seluruh baju tersebut?"], answer: "24 × 5 = 120 buah kancing." },
+        { topic: "GURINDAM DUA BELAS", cat: "Perkalian Dasar", stimulus: "Karya sastra Gurindam Dua Belas terdiri dari 12 pasal, dan setiap pasal rata-rata berisi 10 hingga 12 bait nasihat. Jika satu pasal berisi 12 bait, berapa jumlah bait dalam 5 pasal?", questions: ["Hitung jumlah bait gurindam dalam 5 pasal tersebut!"], answer: "5 × 12 = 60 bait." },
+        { topic: "PANEN SAYUR HIDROPONIK", cat: "Satuan Berat", stimulus: "Kebun hidroponik di Batam memanen 4.500 gram sawi hijau segar pada pagi hari.", questions: ["Berapa kilogram berat sawi hijau yang dipanen tersebut?"], answer: "4.500 gram ÷ 1.000 = 4,5 kilogram." },
+        { topic: "PENGUNJUNG PULAU PENYENGAT", cat: "Penjumlahan Bilangan", stimulus: "Pada hari Sabtu tercatat 340 wisatawan berkunjung ke Pulau Penyengat, sedangkan pada hari Minggu jumlah wisatawan meningkat sebanyak 185 orang dari hari Sabtu.", questions: ["Berapa jumlah wisatawan yang berkunjung pada hari Minggu?"], answer: "340 + 185 = 525 wisatawan." },
+        { topic: "KERUPUK ATOM TANJUNGPINANG", cat: "Pembagian Dasar", stimulus: "Pabrik kerupuk ikan tenggiri menghasilkan 72 kilogram kerupuk atom yang akan dikemas ke dalam kantong plastik berukuran 2 kilogram.", questions: ["Berapa banyak kantong plastik berisi kerupuk yang dihasilkan?"], answer: "72 ÷ 2 = 36 kantong plastik." },
+        { topic: "JARAK PELAYARAN NATUNA", cat: "Pengukuran Jarak", stimulus: "Jarak laut dari Kota Tanjungpinang menuju Ranai Ibu Kota Kabupaten Natuna sekitar 570 kilometer. Sebuah kapal perintis sudah menempuh jarak 325 kilometer.", questions: ["Berapa kilometer sisa jarak yang harus ditempuh kapal tersebut?"], answer: "570 - 325 = 245 kilometer." },
+        { topic: "TUKAR UANG DOLAR SINGAPURA", cat: "Konversi Uang Sederhana", stimulus: "Jika nilai tukar 1 Dolar Singapura (SGD) setara dengan Rp11.800,00, berapa rupiah nilai dari 10 Dolar Singapura?", questions: ["Hitung nilai 10 Dolar Singapura dalam rupiah!"], answer: "10 × Rp11.800 = Rp118.000,00." },
+        { topic: "TELUR PENYU ANAMBAS", cat: "Penjumlahan & Pengurangan", stimulus: "Seekor penyu hijau bertelur sebanyak 112 butir di pantai Pulau Durai. Sebanyak 94 butir berhasil menetas menjadi tukik sehat.", questions: ["Berapa butir telur penyu yang gagal menetas?"], answer: "112 - 94 = 18 butir telur." },
+        { topic: "MINUMAN AIR DOHOT", cat: "Satuan Volume", stimulus: "Ibu membuat 3 liter minuman Air Dohot khas Pulau Penyengat untuk acara keluarga dan menuangkannya ke dalam gelas berukuran 250 mililiter.", questions: ["Berapa gelas minuman Air Dohot yang dapat terisi penuh?"], answer: "3 liter = 3.000 ml. 3.000 ÷ 250 = 12 gelas." },
+        { topic: "SUHU UDARA KEPRI", cat: "Bilangan & Selisih", stimulus: "Suhu udara siang hari di Kota Batam mencapai 33 derajat Celsius, sedangkan pada malam hari turun menjadi 25 derajat Celsius.", questions: ["Berapa derajat Celsius penurunan suhu dari siang ke malam hari?"], answer: "33 - 25 = 8 derajat Celsius." },
+        { topic: "FESTIVAL SUNGAI CARANG", cat: "Perkalian Dasar", stimulus: "Dalam lomba perahu naga di Sungai Carang, terdapat 8 tim peserta. Setiap perahu diisi oleh 16 orang pendayung dan 1 penabuh genderang.", questions: ["Berapa jumlah seluruh atlet yang berlomba di atas air?"], answer: "Setiap perahu: 16 + 1 = 17 orang. Total: 8 × 17 = 136 orang." },
+        { topic: "KAIN TUDUNG MANTO", cat: "Waktu & Kalender", stimulus: "Seorang perajin di Daik Lingga membutuhkan waktu 8 minggu untuk menyelesaikan sulaman benang emas pada selembar Kain Tudung Manto.", questions: ["Berapa hari waktu yang dibutuhkan perajin tersebut?"], answer: "8 minggu × 7 hari = 56 hari." },
+        { topic: "TAMBAK UDANG BINTAN", cat: "Satuan Berat", stimulus: "Sebuah tambak di Bintan memanen 2 kuintal udang vaname segar. (Catatan: 1 kuintal = 100 kilogram).", questions: ["Berapa kilogram berat seluruh udang yang dipanen?"], answer: "2 × 100 kg = 200 kilogram." },
+        { topic: "PERPUSTAKAAN PULAU PENYENGAT", cat: "Pengurangan Bilangan", stimulus: "Koleksi buku sejarah Melayu di balai bacaan berjumlah 420 eksemplar. Pada pekan literasi, sebanyak 65 buku sedang dipinjam pelajar.", questions: ["Berapa eksemplar buku yang masih tersisa di rak?"], answer: "420 - 65 = 355 eksemplar." },
+        { topic: "SEWA BECAK MOTOR", cat: "Bilangan & Uang", stimulus: "Tarif keliling wisata sejarah Pulau Penyengat menggunakan becak motor adalah Rp40.000,00 per jam. Rombongan wisatawan menyewa selama 3 jam.", questions: ["Berapa total biaya sewa becak motor tersebut?"], answer: "3 × Rp40.000 = Rp120.000,00." },
+        { topic: "KEBUN NANAS BINTAN", cat: "Pembagian Dasar", stimulus: "Petani di Tanjung Uban memanen 150 buah nanas madu dan memasukkannya ke dalam 5 keranjang bambu dengan jumlah sama banyak.", questions: ["Berapa buah nanas di dalam setiap keranjang?"], answer: "150 ÷ 5 = 30 buah nanas." },
+        { topic: "LAMPU COLOK RAMADAN", cat: "Penjumlahan Bilangan", stimulus: "Pemuda kampung di Karimun menyusun menara Lampu Colok yang terdiri dari 245 pelita di sisi kiri gerbang dan 245 pelita di sisi kanan gerbang.", questions: ["Berapa jumlah seluruh pelita yang dipasang pada menara gerbang tersebut?"], answer: "245 + 245 = 490 pelita." },
+        { topic: "LUAS RUANG KELAS SMP", cat: "Geometri Luas", stimulus: "Ruang kelas 7A di SMP Tanjungpinang berbentuk persegi panjang dengan ukuran panjang 9 meter dan lebar 8 meter.", questions: ["Berapa meter persegi luas lantai ruang kelas tersebut?"], answer: "Luas = panjang × lebar = 9 × 8 = 72 meter persegi (m²)." },
+        { topic: "KERNAS KHAS NATUNA", cat: "Bilangan & Uang", stimulus: "Satu bungkus camilan kernas Natuna dijual seharga Rp12.500,00. Jika Ibu membeli 4 bungkus, berapa uang yang harus dibayarkan?", questions: ["Hitung total harga 4 bungkus kernas!"], answer: "4 × Rp12.500 = Rp50.000,00." },
+        { topic: "WADUK DURIANGKANG", cat: "Satuan Volume", stimulus: "Sebuah tangki mobil pengangkut air bersih berkapasitas 5.000 liter. Air tersebut dibagikan merata kepada 25 rumah warga.", questions: ["Berapa liter air bersih yang diterima oleh setiap rumah?"], answer: "5.000 ÷ 25 = 200 liter." },
+        { topic: "TANJAK MELAYU", cat: "Pecahan Sederhana", stimulus: "Selembar kain songket sepanjang 2 meter dipotong menjadi 4 bagian sama panjang untuk membuat ikat kepala tanjak.", questions: ["Berapa sentimeter panjang setiap potongan kain songket tersebut?"], answer: "2 meter = 200 cm. 200 ÷ 4 = 50 sentimeter." },
+        { topic: "PESERTA LOMBA PANTUN", cat: "Penjumlahan & Pengurangan", stimulus: "Lomba berbalas pantun tingkat SMP diikuti oleh 32 tim. Pada babak penyisihan, setengah dari jumlah tim gugur.", questions: ["Berapa tim yang berhasil lolos ke babak berikutnya?"], answer: "Setengah dari 32 = 32 ÷ 2 = 16 tim." },
+        { topic: "IKAN ASAM PEDAS", cat: "Satuan Berat", stimulus: "Untuk memasak gulai asam pedas, Ibu membeli 1,5 kilogram ikan tenggiri dan 500 gram cumi-cumi segar.", questions: ["Berapa kilogram total berat ikan dan cumi-cumi yang dibeli Ibu?"], answer: "500 gram = 0,5 kg. Jadi 1,5 + 0,5 = 2 kilogram." },
+        { topic: "KELILING LAPANGAN SEKOLAH", cat: "Geometri Keliling", stimulus: "Lapangan upacara SMP berbentuk persegi dengan panjang sisi 25 meter. Siswa berlari mengelilingi lapangan sebanyak 2 putaran.", questions: ["Berapa meter jarak total yang ditempuh siswa?"], answer: "Keliling 1 putaran = 4 × 25 = 100 m. 2 putaran = 2 × 100 = 200 meter." },
+        { topic: "BUS TRANS BATAM", cat: "Bilangan & Uang", stimulus: "Tarif tiket pelajar Bus Trans Batam adalah Rp2.000,00 sekali jalan. Dika naik bus tersebut pulang-pergi selama 5 hari sekolah.", questions: ["Berapa total ongkos bus yang dikeluarkan Dika selama 5 hari?"], answer: "Sehari pulang-pergi = 2 × Rp2.000 = Rp4.000. 5 hari = 5 × Rp4.000 = Rp20.000,00." },
+        { topic: "BINTANG TERANG DI KELONG", cat: "Waktu & Durasi", stimulus: "Nelayan menyalakan lampu petromaks di atas kelong mulai pukul 18.30 malam dan mematikannya pukul 05.00 pagi keesokan harinya.", questions: ["Berapa jam lama lampu di kelong tersebut menyala?"], answer: "18.30 ke 24.00 = 5 jam 30 menit. Ditambah 5 jam = 10 jam 30 menit (10,5 jam)." },
+        { topic: "KUE DERAM-DERAM", cat: "Perkalian & Pengurangan", stimulus: "Kakak menggoreng 50 buah Kue Deram-Deram. Sebanyak 14 buah dimakan bersama di rumah, sisanya dibagikan kepada 3 orang tetangga sama banyak.", questions: ["Berapa buah kue yang diterima setiap tetangga?"], answer: "Sisa kue: 50 - 14 = 36 buah. Dibagi 3 tetangga: 36 ÷ 3 = 12 buah." },
+        { topic: "PULAU-PULAU DI KEPRI", cat: "Penjumlahan Bilangan", stimulus: "Provinsi Kepulauan Riau memiliki sekitar 2.408 pulau, namun baru sekitar 394 pulau yang berpenghuni tetap.", questions: ["Berapa perkiraan jumlah pulau di Kepulauan Riau yang tidak berpenghuni?"], answer: "2.408 - 394 = 2.014 pulau." },
+        { topic: "BIAYA PARKIR PELABUHAN", cat: "Bilangan & Uang", stimulus: "Tarif parkir sepeda motor di pelabuhan adalah Rp2.000,00 untuk jam pertama dan Rp1.000,00 untuk setiap jam berikutnya. Ayah parkir selama 4 jam.", questions: ["Berapa total biaya parkir yang harus dibayar Ayah?"], answer: "Jam ke-1: Rp2.000 + 3 jam berikutnya (3 × Rp1.000 = Rp3.000) = Rp5.000,00." },
+        { topic: "ALAT MUSIK KOMPANG", cat: "Kelipatan & Perkalian", stimulus: "Grup kesenian Melayu memiliki 18 buah kompang. Setiap kompang dihiasi 6 pasang kepingan logam gemerincing di bagian pinggirnya.", questions: ["Berapa jumlah seluruh kepingan logam pada 18 buah kompang tersebut?"], answer: "6 pasang = 12 keping per kompang. Total: 18 × 12 = 216 keping logam." },
+        { topic: "PANJANG JEMBATAN DOMPAK", cat: "Konversi Satuan", stimulus: "Panjang bentang Jembatan Dompak di Tanjungpinang adalah 1,5 kilometer.", questions: ["Berapa meter panjang Jembatan Dompak tersebut?"], answer: "1,5 km × 1.000 = 1.500 meter." },
+        { topic: "BUAH LAKUM PESISIR", cat: "Pecahan Dasar", stimulus: "Sinta memetik 40 butir buah lakum asam. Sebanyak 1/4 bagian digunakan Ibu untuk memasak gulai ikan.", questions: ["Berapa butir buah lakum yang digunakan Ibu?"], answer: "1/4 × 40 = 10 butir buah lakum." },
+        { topic: "JUMLAH SISWA SMP KEPRI", cat: "Penjumlahan Bilangan", stimulus: "Di sebuah SMP di Batam terdapat 128 siswa kelas 7, 134 siswa kelas 8, dan 118 siswa kelas 9.", questions: ["Berapa jumlah seluruh siswa di sekolah tersebut?"], answer: "128 + 134 + 118 = 380 siswa." },
+        { topic: "SAMBAL BELACAN", cat: "Perbandingan Berat", stimulus: "Untuk membuat sambal belacan, Bibi mencampurkan 250 gram cabai merah dengan 50 gram terasi bakar.", questions: ["Berapa gram berat campuran cabai dan terasi tersebut?"], answer: "250 + 50 = 300 gram." },
+        { topic: "TABUNGAN STUDY TOUR", cat: "Pembagian Waktu", stimulus: "Rani menabung Rp5.000,00 setiap hari untuk mengikuti karyawisata sejarah ke Pulau Penyengat dengan biaya Rp150.000,00.", questions: ["Berapa hari waktu yang dibutuhkan Rani agar tabungannya cukup?"], answer: "Rp150.000 ÷ Rp5.000 = 30 hari." }
+      ],
+
+      // =========================================================================
+      // BINTANG 2 (★★): 50 SOAL NUMERASI SEDANG - PECAHAN, PERSEN, RASIO, KECEPATAN
+      // =========================================================================
+      2: [
+        { topic: "KECEPATAN KAPAL FERI", cat: "Kecepatan, Jarak, Waktu", stimulus: "Jarak laut antara Pelabuhan Tanjungpinang dan Pelabuhan Punggur Batam adalah 36 kilometer. Kapal feri menempuh jarak tersebut dalam waktu 45 menit (3/4 jam).", questions: ["Berapa kilometer per jam kecepatan rata-rata kapal feri tersebut?"], answer: "Kecepatan = Jarak ÷ Waktu = 36 ÷ (3/4) = 36 × 4/3 = 48 km/jam." },
+        { topic: "DISKON BATIK GONGONG", cat: "Persentase & Uang", stimulus: "Sebuah toko suvenir di Tanjungpinang menjual kemeja batik motif gonggong seharga Rp160.000,00 dengan diskon 25% menyambut Hari Jadi Provinsi Kepri.", questions: ["Berapa rupiah potongan harga yang diberikan?", "Berapa harga kemeja setelah didiskon?"], answer: "1) Diskon: 25% × Rp160.000 = Rp40.000.  2) Harga bayar: Rp160.000 - Rp40.000 = Rp120.000,00." },
+        { topic: "PERBANDINGAN HASIL TANGKAPAN", cat: "Rasio & Perbandingan", stimulus: "Perbandingan berat tangkapan ikan tongkol dan ikan tenggiri nelayan Karimun adalah 5 : 3. Jika berat ikan tongkol adalah 45 kilogram, berapa berat ikan tenggiri?", questions: ["Hitung berat ikan tenggiri yang ditangkap nelayan!"], answer: "Ikan tenggiri = (3/5) × 45 kg = 27 kilogram." },
+        { topic: "KOMPOSISI ADONAN KERNAS", cat: "Rasio & Berat", stimulus: "Untuk membuat adonan camilan kernas Natuna, dibutuhkan perbandingan ikan tongkol dan sagu butir sebesar 2 : 3. Ibu ingin membuat total adonan seberat 2,5 kilogram (2.500 gram).", questions: ["Berapa gram ikan tongkol dan berapa gram sagu butir yang dibutuhkan?"], answer: "Total bagian = 2 + 3 = 5. Ikan: (2/5) × 2.500 = 1.000 gram (1 kg). Sagu: (3/5) × 2.500 = 1.500 gram (1,5 kg)." },
+        { topic: "LUAS LAUTAN KEPRI", cat: "Persentase & Wilayah", stimulus: "Total luas wilayah Provinsi Kepulauan Riau sekitar 250.000 kilometer persegi, dengan 96% berupa perairan laut dan sisanya daratan.", questions: ["Berapa persen luas wilayah daratan Kepulauan Riau?", "Berapa kilometer persegi perkiraan luas wilayah daratannya?"], answer: "1) Daratan: 100% - 96% = 4%.  2) Luas daratan: 4% × 250.000 = 10.000 km²." },
+        { topic: "SKALA PETA BINTAN", cat: "Skala & Peta", stimulus: "Pada peta Pulau Bintan berskala 1 : 500.000, jarak antara Kota Tanjungpinang dan kawasan wisata Lagoi terukur sepanjang 11 sentimeter.", questions: ["Berapa kilometer jarak sebenarnya antara Tanjungpinang dan Lagoi?"], answer: "11 cm × 500.000 = 5.500.000 cm = 55 kilometer." },
+        { topic: "RATA-RATA PENGUNJUNG MUSEUM", cat: "Statistika Rata-Rata", stimulus: "Jumlah pengunjung Museum Sultan Sulaiman Badrul Alamsyah selama 5 hari berturut-turut adalah 42, 38, 50, 46, dan 54 orang.", questions: ["Berapa rata-rata pengunjung museum per hari selama 5 hari tersebut?"], answer: "Total = 42 + 38 + 50 + 46 + 54 = 230 orang. Rata-rata = 230 ÷ 5 = 46 orang/hari." },
+        { topic: "KEUNTUNGAN PENJUAL OTAK-OTAK", cat: "Aritmetika Sosial", stimulus: "Pedagang otak-otak mengeluarkan modal Rp240.000,00 untuk membuat 150 bungkus otak-otak. Semua otak-otak habis terjual dengan harga Rp2.000,00 per bungkus.", questions: ["Berapa rupiah keuntungan bersih yang diperoleh pedagang tersebut?"], answer: "Hasil jual: 150 × Rp2.000 = Rp300.000. Keuntungan: Rp300.000 - Rp240.000 = Rp60.000,00." },
+        { topic: "DEBIT AIR WADUK", cat: "Debit & Volume", stimulus: "Pipa saluran air bersih dari Waduk Sei Pulai mengalirkan air dengan debit 40 liter per detik ke bak penampungan.", questions: ["Berapa liter air yang tertampung setelah pipa mengalir selama 15 menit?"], answer: "15 menit = 15 × 60 = 900 detik. Volume = 40 × 900 = 36.000 liter." },
+        { topic: "PECAHAN KUE BANGKIT", cat: "Operasi Pecahan", stimulus: "Ibu memiliki 3/4 kilogram tepung sagu sangrai. Sebanyak 2/5 kilogram digunakan untuk membuat Kue Bangkit dan sisanya untuk Kue Satu.", questions: ["Berapa kilogram sisa tepung sagu untuk membuat Kue Satu?"], answer: "3/4 - 2/5 = 15/20 - 8/20 = 7/20 kg (atau 0,35 kg)." },
+        { topic: "BERANGKAT BERSAMA KE BATAM", cat: "KPK (Kelipatan Persekutuan)", stimulus: "Kapal feri A berangkat dari Tanjungpinang ke Batam setiap 30 menit sekali, sedangkan kapal feri B berangkat setiap 45 menit sekali. Keduanya berangkat bersamaan pukul 07.00 pagi.", questions: ["Pukul berapa kedua kapal feri tersebut akan berangkat bersamaan lagi?"], answer: "KPK dari 30 dan 45 adalah 90 menit (1 jam 30 menit). 07.00 + 01.30 = Pukul 08.30 pagi." },
+        { topic: "PAKET BANTUAN NELAYAN", cat: "FPB (Faktor Persekutuan)", stimulus: "Koperasi nelayan menyiapkan 48 karung beras dan 72 liter minyak goreng untuk dibagikan kepada keluarga nelayan dengan jumlah isi setiap paket sama banyak.", questions: ["Berapa jumlah paket terbanyak yang dapat dibuat koperasi tersebut?", "Berapa karung beras dan liter minyak goreng dalam setiap paket?"], answer: "1) FPB dari 48 dan 72 = 24 paket.  2) Isi per paket: 2 karung beras (48÷24) dan 3 liter minyak goreng (72÷24)." },
+        { topic: "LUAS TAMAN TUGU PENSIL", cat: "Geometri Lingkaran", stimulus: "Sebuah taman hias berbentuk lingkaran di dekat Tugu Pensil Tanjungpinang memiliki jari-jari 7 meter. (Gunakan π = 22/7).", questions: ["Berapa meter keliling taman lingkaran tersebut?", "Berapa meter persegi luas taman tersebut?"], answer: "1) Keliling: 2 × (22/7) × 7 = 44 meter.  2) Luas: (22/7) × 7 × 7 = 154 m²." },
+        { topic: "SUHU RUANG PENDINGIN IKAN", cat: "Bilangan Bulat Negatif", stimulus: "Suhu di dalam ruang pendingin (cold storage) penyimpanan ikan ekspor di Batam adalah -18°C, sedangkan suhu di luar ruangan adalah 31°C.", questions: ["Berapa derajat Celsius selisih suhu antara di luar dan di dalam ruang pendingin?"], answer: "31 - (-18) = 31 + 18 = 49°C." },
+        { topic: "HARGA CABAI DI PASAR", cat: "Persentase Kenaikan", stimulus: "Harga cabai rawit di Pasar Bintan Center semula Rp40.000,00 per kilogram. Akibat gelombang tinggi, harganya naik sebesar 35%.", questions: ["Berapa harga cabai rawit per kilogram setelah mengalami kenaikan?"], answer: "Kenaikan: 35% × Rp40.000 = Rp14.000. Harga baru: Rp40.000 + Rp14.000 = Rp54.000,00." },
+        { topic: "WAKTU PERJALANAN DARAT", cat: "Kecepatan, Jarak, Waktu", stimulus: "Ayah mengendarai mobil dari pusat Kota Batam menuju Pulau Galang sejauh 60 kilometer dengan kecepatan rata-rata 50 kilometer per jam.", questions: ["Berapa jam dan menit waktu yang dibutuhkan Ayah untuk sampai di tujuan?"], answer: "Waktu = 60 ÷ 50 = 1,2 jam = 1 jam + (0,2 × 60 menit) = 1 jam 12 menit." },
+        { topic: "PERSENTASE SISWA ESKUL", cat: "Statistika & Persen", stimulus: "Dari 200 siswa kelas 7 di sebuah SMP Tanjungpinang, sebanyak 70 siswa mengikuti ekstrakurikuler Pramuka, 50 siswa Pencak Silat, dan sisanya Seni Tari Melayu.", questions: ["Berapa persen siswa yang mengikuti ekstrakurikuler Seni Tari Melayu?"], answer: "Siswa Seni Tari = 200 - (70 + 50) = 80 siswa. Persentase = (80/200) × 100% = 40%." },
+        { topic: "VOLUME BAK PENETASAN PENYU", cat: "Geometri Balok", stimulus: "Bak pasir penetasan telur penyu di Pulau Durai berbentuk balok dengan ukuran panjang 2 meter, lebar 1,5 meter, dan tinggi pasir 0,8 meter.", questions: ["Berapa meter kubik volume pasir yang dibutuhkan untuk mengisi penuh bak tersebut?"], answer: "Volume = 2 × 1,5 × 0,8 = 2,4 meter kubik (m³)." },
+        { topic: "PAJAK MAKAN RESTORAN", cat: "Aritmetika Sosial", stimulus: "Keluarga Rina makan malam di restoran hidangan laut (seafood) Batam dengan total tagihan makanan Rp250.000,00. Restoran mengenakan pajak daerah sebesar 10%.", questions: ["Berapa total uang yang harus dibayar beserta pajaknya?"], answer: "Pajak: 10% × Rp250.000 = Rp25.000. Total bayar: Rp250.000 + Rp25.000 = Rp275.000,00." },
+        { topic: "PEKERJAAN PERAHU KAYU", cat: "Perbandingan Berbalik Nilai", stimulus: "Sebuah perahu pompong kayu dapat diselesaikan pembuatannya oleh 6 orang tukang dalam waktu 20 hari.", questions: ["Jika pemilik kapal menambah pekerja menjadi 8 orang tukang dengan kemampuan sama, berapa hari perahu tersebut selesai?"], answer: "6 × 20 = 8 × hari → 120 ÷ 8 = 15 hari." },
+        { topic: "POLA LAMPU COLOK", cat: "Pola Bilangan", stimulus: "Susunan pelita pada gerbang Lampu Colok membentuk pola segitiga: baris paling atas 3 pelita, baris kedua 6 pelita, baris ketiga 9 pelita, dan seterusnya bertambah 3 pelita.", questions: ["Berapa jumlah pelita pada baris ke-7?"], answer: "Pola kelipatan 3 (Un = 3n). Baris ke-7 = 3 × 7 = 21 pelita." },
+        { topic: "CAMPURAN AIR SIRUP", cat: "Rasio & Volume", stimulus: "Untuk membuat es sirup jeruk kasturi khas Kepri, perbandingan sirup dan air dingin adalah 1 : 4. Jika panitia menyediakan 3 liter sirup murni, berapa liter minuman siap saji yang dihasilkan?", questions: ["Hitung total volume minuman es jeruk kasturi yang dihasilkan!"], answer: "Air dingin = 4 × 3 liter = 12 liter. Total minuman = 3 + 12 = 15 liter." },
+        { topic: "BERAT BERSIH TERIPANG", cat: "Bruto, Neto, Tara", stimulus: "Satu peti kayu berisi teripang kering dari Natuna memiliki berat kotor (bruto) 25 kilogram. Jika berat peti kayunya saja (tara) adalah 2,5 kilogram, berapa berat bersih teripangnya?", questions: ["Hitung neto (berat bersih) teripang dalam peti tersebut!"], answer: "Neto = Bruto - Tara = 25 - 2,5 = 22,5 kilogram." },
+        { topic: "PERBANDINGAN UANG SAKU", cat: "Rasio & Selisih", stimulus: "Perbandingan uang tabungan Dika dan Sari adalah 4 : 7. Jika selisih uang tabungan mereka adalah Rp45.000,00, berapa jumlah uang tabungan masing-masing?", questions: ["Hitung besar tabungan Dika dan tabungan Sari!"], answer: "Selisih rasio = 7 - 4 = 3 bagian = Rp45.000 → 1 bagian = Rp15.000. Dika: 4 × 15.000 = Rp60.000; Sari: 7 × 15.000 = Rp105.000." },
+        { topic: "LUAS LAYAR PERAHU JONG", cat: "Geometri Segitiga", stimulus: "Layar utama perahu jong mini berbentuk segitiga siku-siku dengan panjang alas 60 sentimeter dan tinggi tiang layar 90 sentimeter.", questions: ["Berapa sentimeter persegi luas kain layar perahu jong tersebut?"], answer: "Luas segitiga = 1/2 × alas × tinggi = 1/2 × 60 × 90 = 2.700 cm²." },
+        { topic: "TINGKAT KELULUSAN LOMBA", cat: "Persentase", stimulus: "Dari 80 peserta seleksi olimpiade sains SMP se-Kepulauan Riau, sebanyak 16 peserta dinyatakan lolos ke tingkat provinsi.", questions: ["Berapa persen peserta yang berhasil lolos ke tingkat provinsi?"], answer: "(16 ÷ 80) × 100% = (1/5) × 100% = 20%." },
+        { topic: "HARGA KAIN SONGKET", cat: "Pecahan & Uang", stimulus: "Harga 1 meter kain songket tenun Melayu adalah Rp180.000,00. Ibu membeli sepanjang 2,5 meter untuk membuat baju kurung.", questions: ["Berapa total harga kain songket yang harus dibayar Ibu?"], answer: "2,5 × Rp180.000 = Rp450.000,00." },
+        { topic: "JARAK TEMPUH PESAWAT PERINTIS", cat: "Kecepatan & Waktu", stimulus: "Pesawat perintis terbang dari Bandara Hang Nadim Batam menuju Bandara Ranai Natuna selama 1 jam 30 menit dengan kecepatan rata-rata 380 km/jam.", questions: ["Berapa kilometer jarak udara yang ditempuh pesawat tersebut?"], answer: "Jarak = Kecepatan × Waktu = 380 × 1,5 jam = 570 kilometer." },
+        { topic: "POTONGAN HARGA TIKET", cat: "Persentase & Uang", stimulus: "Harga tiket kapal feri reguler adalah Rp70.000,00. Khusus pelajar yang menunjukkan kartu pelajar mendapat potongan harga 15%.", questions: ["Berapa rupiah harga tiket yang harus dibayar seorang pelajar?"], answer: "Potongan: 15% × Rp70.000 = Rp10.500. Harga bayar: Rp70.000 - Rp10.500 = Rp59.500,00." },
+        { topic: "PERSEDIAAN BERAS PULAU", cat: "Perbandingan Berbalik Nilai", stimulus: "Sebuah warung sembako di pulau terpencil memiliki stok beras yang cukup untuk 30 keluarga selama 12 hari.", questions: ["Jika datang 6 keluarga tambahan yang membeli beras di warung itu, berapa hari stok beras tersebut akan habis?"], answer: "Total keluarga = 30 + 6 = 36 keluarga. 30 × 12 = 36 × hari → 360 ÷ 36 = 10 hari." },
+        { topic: "VOLUME KALENG KERUPUK", cat: "Geometri Tabung", stimulus: "Kaleng penyimpanan kerupuk atom berbentuk tabung memiliki luas alas 300 sentimeter persegi dan tinggi 40 sentimeter.", questions: ["Berapa liter kapasitas volume kaleng kerupuk tersebut? (1 liter = 1.000 cm³)"], answer: "Volume = Luas alas × tinggi = 300 × 40 = 12.000 cm³ = 12 liter." },
+        { topic: "NILAI RATA-RATA ULANGAN", cat: "Statistika Rata-Rata", stimulus: "Rata-rata nilai ulangan numerasi 4 orang siswa adalah 80. Ketika nilai Rudi digabungkan, rata-rata nilai kelima siswa tersebut menjadi 82.", questions: ["Berapa nilai ulangan numerasi yang diperoleh Rudi?"], answer: "Jumlah nilai 4 siswa = 4 × 80 = 320. Jumlah nilai 5 siswa = 5 × 82 = 410. Nilai Rudi = 410 - 320 = 90." },
+        { topic: "RUGI PENJUALAN IKAN", cat: "Aritmetika Sosial", stimulus: "Seorang pedagang membeli 50 kilogram ikan segar seharga Rp1.500.000,00. Karena cuaca buruk pembeli sepi, ia menjual seluruh ikan tersebut dengan harga Rp27.000,00 per kilogram.", questions: ["Berapa rupiah kerugian yang dialami pedagang ikan tersebut?"], answer: "Hasil jual: 50 × Rp27.000 = Rp1.350.000. Rugi: Rp1.500.000 - Rp1.350.000 = Rp150.000,00." },
+        { topic: "SKALA MAKET MASJID", cat: "Skala & Perbandingan", stimulus: "Tinggi menara Masjid Raya Sultan Riau pada maket miniatur adalah 15 sentimeter. Jika skala maket tersebut adalah 1 : 120, berapa meter tinggi menara sebenarnya?", questions: ["Hitung tinggi sebenarnya menara masjid dalam satuan meter!"], answer: "15 cm × 120 = 1.800 cm = 18 meter." },
+        { topic: "PEMBAGIAN HASIL KELONG", cat: "Pecahan & Uang", stimulus: "Hasil penjualan ikan bilis seminggu sebesar Rp2.400.000,00 dibagi dengan ketentuan: 1/3 bagian untuk pemilik kelong, dan sisanya dibagi rata kepada 4 orang pekerja.", questions: ["Berapa rupiah bagian yang diterima setiap pekerja?"], answer: "Pemilik: 1/3 × 2.400.000 = Rp800.000. Sisa: Rp1.600.000 ÷ 4 pekerja = Rp400.000,00 per pekerja." },
+        { topic: "KELILING KOLAM IKAN", cat: "Geometri Persegi Panjang", stimulus: "Sebuah keramba jaring apung berbentuk persegi panjang memiliki keliling 34 meter. Jika panjang keramba adalah 10 meter, berapa meter lebarnya?", questions: ["Hitung lebar keramba jaring apung tersebut!"], answer: "Keliling = 2 × (p + l) → 34 = 2 × (10 + l) → 17 = 10 + l → lebar = 7 meter." },
+        { topic: "PRODUKSI GULA MERAH", cat: "Rasio Senilai", stimulus: "Untuk menghasilkan 4 kilogram gula merah kelapa khas Lingga, dibutuhkan 20 liter air nira segar.", questions: ["Berapa liter air nira yang diperlukan untuk menghasilkan 15 kilogram gula merah?"], answer: "1 kg gula butuh 20 ÷ 4 = 5 liter nira. Untuk 15 kg = 15 × 5 = 75 liter air nira." },
+        { topic: "JARAK DUA KAPAL", cat: "Kecepatan & Arah Berlawanan", stimulus: "Kapal A berangkat dari Batam menuju Tanjungpinang dengan kecepatan 40 km/jam, pada saat bersamaan Kapal B berangkat dari Tanjungpinang menuju Batam dengan kecepatan 32 km/jam. Jarak kedua pelabuhan 36 km.", questions: ["Setelah berapa menit kedua kapal tersebut akan berpapasan di laut?"], answer: "Waktu berpapasan = Jarak ÷ (V1 + V2) = 36 ÷ (40 + 32) = 36 ÷ 72 = 0,5 jam = 30 menit." },
+        { topic: "BUNGA TABUNGAN KOPERASI", cat: "Persentase & Bunga", stimulus: "Bu Aminah menyimpan uang di koperasi nelayan sebesar Rp2.000.000,00 dengan jasa simpanan 6% per tahun.", questions: ["Berapa jumlah tabungan Bu Aminah setelah 1 tahun?"], answer: "Bunga 1 tahun: 6% × Rp2.000.000 = Rp120.000. Total: Rp2.120.000,00." },
+        { topic: "PANJANG JALAN PULAU", cat: "Operasi Pecahan", stimulus: "Proyek pengaspalan jalan lingkar pulau sepanjang 12 kilometer telah selesai 3/8 bagian pada bulan pertama.", questions: ["Berapa kilometer jalan yang belum diaspal?"], answer: "Belum selesai = 1 - 3/8 = 5/8 bagian. 5/8 × 12 km = 7,5 kilometer." },
+        { topic: "HARGA PAKET WISATA", cat: "Persentase", stimulus: "Harga paket wisata snorkeling Pulau Abang naik dari Rp200.000,00 menjadi Rp230.000,00 saat musim liburan sekolah.", questions: ["Berapa persen kenaikan harga paket wisata tersebut?"], answer: "Kenaikan = Rp30.000. Persentase = (30.000 ÷ 200.000) × 100% = 15%." },
+        { topic: "SUHU PERUBAHAN CUACA", cat: "Bilangan Bulat", stimulus: "Pada pukul 13.00 suhu udara di Tanjungpinang adalah 32°C. Saat hujan deras turun, suhu turun 6°C, lalu naik kembali 2°C setelah hujan reda.", questions: ["Berapa derajat Celsius suhu udara setelah hujan reda?"], answer: "32 - 6 + 2 = 28°C." },
+        { topic: "SUSUNAN KURSI AULA", cat: "Barisan Aritmetika", stimulus: "Di aula sekolah terdapat 10 baris kursi untuk acara pentas seni Melayu. Baris terdepan berisi 12 kursi, dan setiap baris di belakangnya selalu bertambah 3 kursi.", questions: ["Berapa banyak kursi pada baris paling belakang (baris ke-10)?"], answer: "U10 = a + (n-1)b = 12 + (9 × 3) = 12 + 27 = 39 kursi." },
+        { topic: "PERBANDINGAN USIA", cat: "Rasio & Jumlah", stimulus: "Perbandingan usia Kakek dan Rian adalah 9 : 2. Jika jumlah usia mereka berdua adalah 77 tahun, berapa usia Rian sekarang?", questions: ["Hitung usia Rian sekarang!"], answer: "Total rasio = 9 + 2 = 11 bagian = 77 tahun → 1 bagian = 7 tahun. Usia Rian = 2 × 7 = 14 tahun." },
+        { topic: "LUAS TANAH KEBUN SAGU", cat: "Konversi Satuan Luas", stimulus: "Pak Ali memiliki kebun sagu di Lingga seluas 1,2 hektare. (Catatan: 1 hektare = 10.000 meter persegi).", questions: ["Berapa meter persegi luas kebun sagu milik Pak Ali?"], answer: "1,2 × 10.000 = 12.000 meter persegi (m²)." },
+        { topic: "KONSUMSI BBM KAPAL", cat: "Rasio & Perbandingan", stimulus: "Sebuah perahu motor membutuhkan 8 liter bahan bakar untuk menempuh jarak 24 kilometer.", questions: ["Berapa liter bahan bakar yang diperlukan untuk menempuh jarak 60 kilometer?"], answer: "1 liter menempuh 24 ÷ 8 = 3 km. Untuk 60 km butuh 60 ÷ 3 = 20 liter." },
+        { topic: "NILAI MEDIAN DATA", cat: "Statistika Median", stimulus: "Data berat ikan hasil tangkapan 7 orang pemancing (dalam kg) adalah: 4, 7, 3, 9, 5, 6, 8.", questions: ["Tentukan median (nilai tengah) dari data hasil tangkapan tersebut!"], answer: "Urutkan data: 3, 4, 5, [6], 7, 8, 9. Nilai tengah (median) = 6 kg." },
+        { topic: "KEMASAN SIRUP MARKISA", cat: "Pembagian Desimal", stimulus: "Sebuah pabrik rumahan memproduksi 18 liter sirup buah dan akan dikemas ke dalam botol berukuran 0,6 liter.", questions: ["Berapa banyak botol sirup yang dapat diisi penuh?"], answer: "18 ÷ 0,6 = 180 ÷ 6 = 30 botol." },
+        { topic: "DISKON GANDA TOKO BUKU", cat: "Persentase Bertingkat", stimulus: "Sebuah buku kumpulan pantun Melayu seharga Rp100.000,00 mendapat diskon 20%, kemudian di kasir mendapat potongan tambahan 10% dari harga setelah diskon.", questions: ["Berapa harga akhir buku tersebut di kasir?"], answer: "Diskon 1 (20%): Rp100.000 - Rp20.000 = Rp80.000. Diskon 2 (10% × Rp80.000 = Rp8.000): Rp80.000 - Rp8.000 = Rp72.000,00." },
+        { topic: "WAKTU BERANGKAT KE SEKOLAH", cat: "Kecepatan & Waktu", stimulus: "Jarak rumah Dodi ke sekolah adalah 3 kilometer. Jika Dodi bersepeda dengan kecepatan 12 km/jam dan bel masuk berbunyi pukul 07.00, pukul berapa paling lambat ia harus berangkat agar tiba 5 menit sebelum bel?", questions: ["Tentukan pukul paling lambat Dodi harus berangkat dari rumah!"], answer: "Waktu tempuh = 3 ÷ 12 = 1/4 jam = 15 menit. Harus tiba pukul 06.55 → Berangkat pukul 06.55 - 15 menit = Pukul 06.40." }
+      ],
+
+      // =========================================================================
+      // BINTANG 3 (★★★): 50 SOAL NUMERASI HOTS - ANALISIS MULTILANGKAH & LOGIKA
+      // =========================================================================
+      3: [
+        { topic: "OPTIMASI TIKET RORO", cat: "Penalaran & Optimasi", stimulus: "Untuk menyeberangkan rombongan 24 siswa dan 2 guru dari Batam ke Bintan: sewa 1 minibus (kapasitas 14 orang) via kapal roro biayanya Rp420.000,00, sedangkan tiket feri penumpang biasa Rp65.000,00 per orang.", questions: ["Mana pilihan transportasi yang lebih hemat biaya dan berapa selisih biayanya?"], answer: "Total orang = 26 orang. Opsi A (2 minibus): 2 × Rp420.000 = Rp840.000. Opsi B (Feri): 26 × Rp65.000 = Rp1.690.000. Lebih hemat naik minibus dengan selisih Rp850.000,00." },
+        { topic: "ANALISIS PAKET OLEH-OLEH", cat: "Perbandingan Harga Satuan", stimulus: "Toko A menjual 1 kotak isi 12 luti gendang seharga Rp42.000,00. Toko B menjual 1 kotak isi 15 luti gendang seharga Rp51.000,00 dengan kualitas sama.", questions: ["Toko manakah yang menawarkan harga per buah lebih murah dan berapa selisih harga per buahnya?"], answer: "Toko A: Rp42.000 ÷ 12 = Rp3.500/buah. Toko B: Rp51.000 ÷ 15 = Rp3.400/buah. Toko B lebih murah Rp100,00 per buah." },
+        { topic: "ESTIMASI STOK AIR WADUK", cat: "Pemodelan Matematika", stimulus: "Sebuah bak penampungan air bersih berisi 1.200 liter air. Setiap pagi kran pengisian mengalirkan 300 liter, namun setiap hari warga mengambil rata-rata 450 liter air.", questions: ["Pada hari ke berapa bak penampungan air tersebut akan benar-benar kosong?"], answer: "Berkurang bersih per hari = 450 - 300 = 150 liter/hari. Waktu habis = 1.200 ÷ 150 = Hari ke-8." },
+        { topic: "DESAIN TAMAN BATU GRANIT", cat: "Geometri Gabungan", stimulus: "Taman wisata tepi pantai berbentuk persegi panjang berukuran 20 m × 14 m. Di tengah taman dibuat kolam ikan berbentuk lingkaran berjari-jari 7 m, dan sisanya ditanami rumput hijau. (π = 22/7).", questions: ["Berapa meter persegi luas area yang ditanami rumput hijau?"], answer: "Luas taman = 20 × 14 = 280 m². Luas kolam = (22/7) × 7 × 7 = 154 m². Luas rumput = 280 - 154 = 126 m²." },
+        { topic: "ANALISIS DATA PENGUNJUNG", cat: "Statistika & Inferensi", stimulus: "Rata-rata jumlah wisatawan di Pulau Penyengat pada hari Senin hingga Jumat adalah 120 orang/hari. Pada hari Sabtu tercatat 320 orang dan Minggu 380 orang.", questions: ["Berapa rata-rata pengunjung per hari selama satu minggu penuh (7 hari)?"], answer: "Total Senin–Jumat = 5 × 120 = 600. Total 7 hari = 600 + 320 + 380 = 1.300 orang. Rata-rata = 1.300 ÷ 7 ≈ 185,7 (sekitar 186 orang/hari)." },
+        { topic: "LOGIKA KECEPATAN ARUS LAUT", cat: "Kecepatan & Arus", stimulus: "Perahu motor melaju searah arus laut menempuh jarak 24 km dalam waktu 1 jam. Saat pulang melawan arus laut yang sama, perahu tersebut membutuhkan waktu 1 jam 30 menit.", questions: ["Berapa kecepatan perahu di air tenang dan berapa kecepatan arus lautnya?"], answer: "Searah arus: Vp + Va = 24 km/jam. Lawan arus: Vp - Va = 24 ÷ 1,5 = 16 km/jam. Jumlahkan: 2Vp = 40 → Vp = 20 km/jam; Va = 4 km/jam." },
+        { topic: "STRATEGI JUALAN BAZAR", cat: "Aritmetika Sosial HOTS", stimulus: "Kelompok siswa membuat 100 gelas es Air Dohot dengan modal total Rp350.000,00. Sebanyak 70 gelas dijual seharga Rp5.000,00, lalu sisa 30 gelas didiskon 20% menjelang sore dan habis terjual.", questions: ["Berapa total keuntungan yang diraih kelompok siswa tersebut?"], answer: "70 × Rp5.000 = Rp350.000. Harga diskon = 80% × Rp5.000 = Rp4.000 → 30 × Rp4.000 = Rp120.000. Total jual = Rp470.000. Untung = Rp470.000 - Rp350.000 = Rp120.000,00." },
+        { topic: "PERBANDINGAN TIGA PELABUHAN", cat: "Aljabar & Rasio", stimulus: "Jumlah penumpang di Pelabuhan A, B, dan C adalah 600 orang. Penumpang di Pelabuhan B dua kali lebih banyak dari Pelabuhan A, sedangkan di Pelabuhan C 60 orang lebih banyak dari Pelabuhan A.", questions: ["Berapa jumlah penumpang di masing-masing pelabuhan A, B, dan C?"], answer: "Misal A = x, B = 2x, C = x + 60. x + 2x + x + 60 = 600 → 4x = 540 → x = 135. Jadi A = 135, B = 270, C = 195 penumpang." },
+        { topic: "PELUANG HADIAH FESTIVAL", cat: "Peluang Sederhana", stimulus: "Dalam undian kupon doorprize Festival Bahari Kepri terdapat 150 kupon peserta. Panitia menyediakan 3 sepeda gunung, 12 kipas angin, dan 15 paket sembako.", questions: ["Berapa peluang (dalam bentuk pecahan paling sederhana dan persen) seorang pemegang 1 kupon mendapatkan hadiah?"], answer: "Total hadiah = 3 + 12 + 15 = 30. Peluang = 30/150 = 1/5 = 20%." },
+        { topic: "BIAYA PAGAR KERAMBA IKAN", cat: "Geometri & Biaya", stimulus: "Pak Hasan ingin memasang jaring kawat mengelilingi kolam ikan berbentuk persegi panjang berukuran 15 m × 9 m. Jika harga jaring Rp25.000,00 per meter dan disisakan pintu masuk selebar 2 meter tanpa jaring, berapa biayanya?", questions: ["Hitung total biaya pembelian jaring kawat Pak Hasan!"], answer: "Keliling = 2 × (15 + 9) = 48 m. Panjang jaring = 48 - 2 = 46 m. Biaya = 46 × Rp25.000 = Rp1.150.000,00." },
+        { topic: "CAMPURAN LOGAM BAUKSIT", cat: "Persentase Campuran", stimulus: "Sebanyak 40 ton bijih bauksit mentah mengandung 30% kadar aluminium murni, dicampur dengan 60 ton bijih bauksit kualitas tinggi yang mengandung 50% kadar aluminium murni.", questions: ["Berapa persen kadar aluminium murni dalam seluruh campuran 100 ton bijih bauksit tersebut?"], answer: "Aluminium 1: 30% × 40 = 12 ton. Aluminium 2: 50% × 60 = 30 ton. Total = 42 ton dari 100 ton = 42%." },
+        { topic: "JADWAL PENJAGAAN KONSERVASI", cat: "KPK & Kalender", stimulus: "Relawan konservasi penyu di Pulau Mapur berjaga bergiliran: Budi setiap 4 hari sekali, Anto setiap 6 hari sekali, dan Candra setiap 8 hari sekali. Mereka bertugas bersama pada tanggal 1 Maret.", questions: ["Pada tanggal berapa mereka bertiga akan bertugas bersama-sama lagi?"], answer: "KPK dari 4, 6, dan 8 adalah 24 hari. 1 Maret + 24 hari = Tanggal 25 Maret." },
+        { topic: "SKOR LOMBA CERDAS CERMAT", cat: "Logika Skor & Aljabar", stimulus: "Dalam cerdas cermat Budaya Melayu terdapat 25 soal. Jawaban benar mendapat skor +4, salah skor -2, dan tidak dijawab skor 0. Tim Hang Tuah menjawab 22 soal dan memperoleh total skor 70.", questions: ["Berapa banyak soal yang dijawab benar oleh Tim Hang Tuah?"], answer: "Tidak dijawab = 3 soal. Misal Benar = b, Salah = 22 - b. 4b - 2(22 - b) = 70 → 6b - 44 = 70 → 6b = 114 → b = 19 soal benar (dan 3 salah)." },
+        { topic: "VOLUME TANGKI AIR PULAU", cat: "Geometri & Debit", stimulus: "Tangki penampungan air hujan berbentuk balok berukuran 4 m × 2,5 m × 2 m baru terisi setengah bagian. Tangki tersebut diisi menggunakan pompa berdebit 250 liter/menit.", questions: ["Berapa menit waktu yang dibutuhkan pompa untuk memenuhi sisa ruang tangki tersebut?"], answer: "Volume penuh = 4 × 2,5 × 2 = 20 m³ = 20.000 liter. Sisa setengah = 10.000 liter. Waktu = 10.000 ÷ 250 = 40 menit." },
+        { topic: "PERBANDINGAN HARGA IKAN", cat: "Sistem Persamaan Linear", stimulus: "Di Pasar Ikan Tanjungpinang, harga 2 kg ikan tongkol dan 3 kg ikan selar adalah Rp115.000,00. Sedangkan harga 2 kg ikan tongkol dan 1 kg ikan selar adalah Rp75.000,00.", questions: ["Berapa harga 1 kg ikan tongkol dan 1 kg ikan selar?"], answer: "Selisih = 2 kg selar = Rp115.000 - Rp75.000 = Rp40.000 → 1 kg selar = Rp20.000. 2 kg tongkol = Rp75.000 - Rp20.000 = Rp55.000 → 1 kg tongkol = Rp27.500." },
+        { topic: "EFISIENSI PANEL SURYA PULAU", cat: "Energi & Persentase", stimulus: "Pembangkit Listrik Tenaga Surya (PLTS) di pulau kecil Anambas menghasilkan daya 80 kWh per hari. Sebanyak 65% digunakan rumah tangga, 20% untuk puskesmas dan sekolah, dan sisanya disimpan di baterai cadangan.", questions: ["Berapa kWh energi listrik yang tersimpan di baterai cadangan dalam seminggu (7 hari)?"], answer: "Sisa cadangan = 100% - (65% + 20%) = 15%. Per hari = 15% × 80 = 12 kWh. Seminggu = 7 × 12 = 84 kWh." },
+        { topic: "ANALISIS GRAFIS EKSPOR IKAN", cat: "Statistika & Persentase", stimulus: "Hasil ekspor laut Batam bulan ini senilai Rp800 juta yang terdiri dari: ikan kerapu 40%, udang 35%, dan sisanya kepiting bakau.", questions: ["Berapa juta rupiah nilai ekspor kepiting bakau bulan ini?"], answer: "Persen kepiting = 100% - (40% + 35%) = 25%. Nilai = 25% × Rp800 juta = Rp200 juta." },
+        { topic: "MENYUSUL KAPAL PATROLI", cat: "Kecepatan & Penyusulan", stimulus: "Sebuah kapal nelayan berangkat pukul 06.00 dengan kecepatan 20 km/jam. Pukul 07.30 kapal patroli menyusul dari pelabuhan yang sama dengan kecepatan 35 km/jam.", questions: ["Pukul berapa kapal patroli berhasil menyusul kapal nelayan tersebut?"], answer: "Selisih waktu = 1,5 jam → Selisih jarak = 1,5 × 20 = 30 km. Waktu susul = 30 ÷ (35 - 20) = 30 ÷ 15 = 2 jam. 07.30 + 2 jam = Pukul 09.30." },
+        { topic: "LUAS PERMUKAAN KOTAK KUE", cat: "Geometri Kubus", stimulus: "Kotak kemasan oleh-oleh Kue Bangkit berbentuk kubus tanpa tutup dengan panjang rusuk 20 sentimeter.", questions: ["Berapa sentimeter persegi luas kertas karton minimal yang dibutuhkan untuk membuat 1 kotak tersebut?"], answer: "Kubus tanpa tutup punya 5 sisi persegi. Luas = 5 × (20 × 20) = 5 × 400 = 2.000 cm²." },
+        { topic: "PERHITUNGAN UPAH PROYEK", cat: "Perbandingan Berbalik Nilai", stimulus: "Perbaikan dermaga kayu direncanakan selesai dalam 24 hari oleh 15 pekerja. Setelah bekerja 8 hari, pekerjaan terhenti selama 4 hari karena cuaca badai.", questions: ["Berapa pekerja tambahan yang dibutuhkan agar perbaikan dermaga tetap selesai tepat waktu?"], answer: "Sisa kerja = 24 - 8 = 16 hari (untuk 15 orang). Sisa waktu = 16 - 4 = 12 hari. Pekerja butuh = (16 × 15) ÷ 12 = 20 orang. Tambahan = 20 - 15 = 5 pekerja." },
+        { topic: "HARGA JUAL SEBELUM DISKON", cat: "Aritmetika Sosial Balik", stimulus: "Setelah mendapatkan diskon 20%, Ibu membayar Rp144.000,00 untuk sehelai kain batik gonggong.", questions: ["Berapa harga asli kain batik tersebut sebelum didiskon?"], answer: "Harga bayar = 80% dari harga asli. Harga asli = Rp144.000 ÷ 0,8 = Rp180.000,00." },
+        { topic: "POLA UBIN MASJID", cat: "Geometri & Pembagian", stimulus: "Lantai serambi surau berukuran 6 meter × 4,5 meter akan dipasang keramik persegi berukuran 30 cm × 30 cm.", questions: ["Berapa banyak keping keramik yang dibutuhkan untuk menutup seluruh lantai serambi tersebut?"], answer: "Luas lantai = 600 cm × 450 cm = 270.000 cm². Luas 1 keramik = 30 × 30 = 900 cm². Jumlah = 270.000 ÷ 900 = 300 keping." },
+        { topic: "RATA-RATA GABUNGAN KELAS", cat: "Statistika Gabungan", stimulus: "Nilai rata-rata numerasi 20 siswa kelas 7A adalah 78, sedangkan nilai rata-rata 30 siswa kelas 7B adalah 83.", questions: ["Berapa nilai rata-rata gabungan seluruh siswa kelas 7A dan 7B?"], answer: "Total nilai = (20 × 78) + (30 × 83) = 1.560 + 2.490 = 4.050. Total siswa = 50. Rata-rata = 4.050 ÷ 50 = 81." },
+        { topic: "PERBANDINGAN TINGGI TIANG", cat: "Kesebangunan Segitiga", stimulus: "Pada pagi hari, tongkat pramuka setinggi 1,5 meter memiliki bayangan sepanjang 2 meter. Pada saat yang sama, bayangan tiang bendera di halaman sekolah panjangnya 12 meter.", questions: ["Berapa meter tinggi tiang bendera sekolah tersebut?"], answer: "Tinggi tiang / 12 = 1,5 / 2 → Tinggi tiang = (1,5 × 12) ÷ 2 = 9 meter." },
+        { topic: "OPERASI CAMPURAN HASIL LAUT", cat: "Bilangan & Pecahan", stimulus: "Nelayan menangkap 120 kg ikan. Sebanyak 25% dijual ke pasar lokal, 2/5 bagian dikirim ke restoran Batam, dan sisanya diasinkan menjadi ikan asin.", questions: ["Berapa kilogram ikan yang diolah menjadi ikan asin?"], answer: "Pasar: 25% × 120 = 30 kg. Restoran: 2/5 × 120 = 48 kg. Ikan asin = 120 - (30 + 48) = 42 kilogram." },
+        { topic: "JARAK RODA BECAK MOTOR", cat: "Geometri Lingkaran", stimulus: "Roda becak motor di Pulau Penyengat memiliki diameter 56 sentimeter. Roda tersebut berputar sebanyak 500 kali sepanjang jalan pulau. (π = 22/7).", questions: ["Berapa meter jarak yang telah ditempuh becak motor tersebut?"], answer: "Keliling roda = (22/7) × 56 = 176 cm. Jarak = 176 × 500 = 88.000 cm = 880 meter." },
+        { topic: "LOGIKA UMUR KELUARGA", cat: "Aljabar Sederhana", stimulus: "Empat tahun yang lalu, usia Ayah 3 kali usia Budi. Jika jumlah usia mereka berdua sekarang adalah 56 tahun, berapa usia Budi sekarang?", questions: ["Hitung usia Budi pada tahun ini!"], answer: "Jumlah usia 4 tahun lalu = 56 - 8 = 48 tahun. Rasio 3 : 1 → Budi (4 thn lalu) = 1/4 × 48 = 12 tahun. Usia Budi sekarang = 12 + 4 = 16 tahun." },
+        { topic: "KAPASITAS MUATAN KAPAL KARGO", cat: "Logika Pertidaksamaan", stimulus: "Sebuah kapal barang kecil maksimal hanya boleh mengangkut beban 2.500 kg. Nakhoda seberat 70 kg dan 2 awak masing-masing 65 kg sudah naik, serta memuat 15 peti ikan seberat 80 kg/peti.", questions: ["Berapa maksimal karung beras seberat 50 kg yang masih aman dimuat ke dalam kapal?"], answer: "Beban kru = 70 + (2×65) = 200 kg. Beban ikan = 15 × 80 = 1.200 kg. Sisa kapasitas = 2.500 - 1.400 = 1.100 kg. Jumlah karung = 1.100 ÷ 50 = 22 karung." },
+        { topic: "PERBANDINGAN BENTUK KOLAM", cat: "Optimasi Geometri", stimulus: "Seorang pembudidaya ikan memiliki jaring sepanjang 40 meter untuk membuat keramba persegi panjang. Ia membandingkan ukuran 12 m × 8 m dengan ukuran 10 m × 10 m.", questions: ["Ukuran mana yang menghasilkan luas area budidaya lebih besar dan berapa selisih luasnya?"], answer: "Ukuran 12 × 8 = 96 m². Ukuran 10 × 10 = 100 m². Ukuran 10 m × 10 m lebih luas dengan selisih 4 m²." },
+        { topic: "HARGA TIKET MASUK GROUP", cat: "Aritmetika Sosial", stimulus: "Harga tiket masuk taman wisata alam adalah Rp20.000,00/orang, namun setiap pembelian 10 tiket diberikan gratis 1 tiket. Rombongan SMP berjumlah 44 orang datang berkunjung.", questions: ["Berapa total uang yang harus dibayar untuk seluruh 44 orang tersebut?"], answer: "Setiap 11 orang cukup bayar 10 tiket. Untuk 44 orang (4 kelompok × 11), bayar = 4 × 10 = 40 tiket. Biaya = 40 × Rp20.000 = Rp800.000,00." },
+        { topic: "WAKTU PENGISIAN DUA KRAN", cat: "Pecahan & Kerja Bersama", stimulus: "Kran A dapat mengisi penuh bak air dalam waktu 30 menit, sedangkan Kran B dapat mengisi penuh bak yang sama dalam waktu 60 menit.", questions: ["Jika kedua kran dibuka bersamaan, berapa menit waktu yang diperlukan hingga bak terisi penuh?"], answer: "1/t = 1/30 + 1/60 = 2/60 + 1/60 = 3/60 = 1/20 → t = 20 menit." },
+        { topic: "PERHITUNGAN BUNGA BULANAN", cat: "Aritmetika Sosial", stimulus: "Pak Rahmat meminjam modal usaha UMKM kerupuk ikan sebesar Rp6.000.000,00 di koperasi dengan bunga tunggal 12% per tahun dan diangsur selama 10 bulan.", questions: ["Berapa besar angsuran yang harus dibayar Pak Rahmat setiap bulannya?"], answer: "Bunga 10 bulan = (10/12) × 12% × Rp6.000.000 = Rp600.000. Total pinjaman = Rp6.600.000 ÷ 10 bulan = Rp660.000,00/bulan." },
+        { topic: "LUAS JALAN SETAPAK TAMAN", cat: "Geometri Persegi Panjang", stimulus: "Sebuah taman sekolah berukuran 16 m × 12 m di sekeliling bagian luarnya dibuat jalan setapak selebar 1 meter dari batu alam.", questions: ["Berapa meter persegi luas jalan setapak batu alam tersebut?"], answer: "Luas luar = (16+2) × (12+2) = 18 × 14 = 252 m². Luas taman = 16 × 12 = 192 m². Luas jalan = 252 - 192 = 60 m²." },
+        { topic: "ANALISIS SUHU HARIAN", cat: "Statistika & Rata-Rata", stimulus: "Suhu rata-rata di Tanjungpinang pada pagi, siang, dan malam hari adalah 29°C. Jika suhu pagi hari 26°C dan suhu siang hari 34°C, berapa suhu pada malam hari?", questions: ["Hitung suhu udara pada malam hari!"], answer: "Total suhu = 3 × 29 = 87°C. Suhu malam = 87 - (26 + 34) = 87 - 60 = 27°C." },
+        { topic: "PERBANDINGAN TIGA BILANGAN", cat: "Aljabar & Rasio", stimulus: "Tiga wadah berisi ikan bilis memiliki perbandingan berat 2 : 3 : 5. Jika selisih berat wadah terbesar dan terkecil adalah 18 kilogram, berapa berat total ketiga wadah tersebut?", questions: ["Hitung jumlah berat seluruh ikan bilis pada ketiga wadah!"], answer: "Selisih rasio = 5 - 2 = 3 bagian = 18 kg → 1 bagian = 6 kg. Total = (2 + 3 + 5) × 6 = 10 × 6 = 60 kilogram." },
+        { topic: "KEUNTUNGAN PERSENTASE", cat: "Aritmetika Sosial", stimulus: "Pedagang membeli 1 karung beras 25 kg seharga Rp300.000,00 lalu menjualnya eceran Rp13.800,00 per kilogram.", questions: ["Berapa persen keuntungan yang diperoleh pedagang tersebut?"], answer: "Jual = 25 × Rp13.800 = Rp345.000. Untung = Rp45.000. Persen untung = (45.000 ÷ 300.000) × 100% = 15%." },
+        { topic: "POLA SUSUNAN GELAS", cat: "Barisan Bilangan", stimulus: "Panitia acara menumpuk gelas plastik membentuk piramida: tingkat paling bawah 15 gelas, di atasnya 14 gelas, terus berkurang 1 gelas hingga tingkat paling atas 1 gelas.", questions: ["Berapa jumlah seluruh gelas plastik dalam tumpukan piramida tersebut?"], answer: "Jumlah 1 sampai 15 = n(n+1)/2 = (15 × 16) ÷ 2 = 120 gelas." },
+        { topic: "JARAK PETA & SKALA", cat: "Skala & Luas", stimulus: "Denah lahan hutan mangrove digambar dengan skala 1 : 2.000 berbentuk persegi panjang berukuran 5 cm × 4 cm.", questions: ["Berapa meter persegi luas sebenarnya hutan mangrove tersebut?"], answer: "Panjang asli = 5 × 2.000 = 10.000 cm = 100 m. Lebar asli = 4 × 2.000 = 8.000 cm = 80 m. Luas = 100 × 80 = 8.000 m²." },
+        { topic: "SISTEM TARIF LISTRIK", cat: "Aljabar & Pemodelan", stimulus: "Biaya pemakaian listrik bulanan terdiri dari biaya beban tetap Rp35.000,00 ditambah Rp1.500,00 per kWh pemakaian. Bulan ini tagihan listrik rumah Pak Budi sebesar Rp260.000,00.", questions: ["Berapa kWh listrik yang digunakan keluarga Pak Budi bulan ini?"], answer: "Biaya pemakaian = Rp260.000 - Rp35.000 = Rp225.000. Jumlah kWh = 225.000 ÷ 1.500 = 150 kWh." },
+        { topic: "PELUANG PENGAMBILAN KARTU", cat: "Peluang & Logika", stimulus: "Di dalam kotak terdapat kartu bernomor 1 sampai 20. Murid mengambil satu kartu secara acak tanpa melihat.", questions: ["Berapa peluang terambilnya kartu bernomor bilangan prima?"], answer: "Bilangan prima (1–20): 2, 3, 5, 7, 11, 13, 17, 19 (ada 8 bilangan). Peluang = 8/20 = 2/5 (atau 40%)." },
+        { topic: "VOLUME AIR HUJAN ATAP", cat: "Geometri & Konversi", stimulus: "Atap rumah datar seluas 50 meter persegi menampung curah hujan setinggi 4 sentimeter. Seluruh air hujan dialirkan ke tangki penampungan.", questions: ["Berapa liter air hujan yang berhasil ditampung?"], answer: "4 cm = 0,04 m. Volume = 50 × 0,04 = 2 m³ = 2.000 liter." },
+        { topic: "LOGIKA URUTAN TINGGI", cat: "Penalaran Logis", stimulus: "Tinggi menara mercusuar Pulau Berhala lebih tinggi 12 meter dari menara Pulau Nipah, sedangkan tinggi menara Pulau Nipah 8 meter lebih pendek dari menara Pulau Karang.", questions: ["Berapa meter selisih tinggi antara mercusuar Pulau Berhala dan Pulau Karang?"], answer: "Misal Nipah = 20 m → Berhala = 32 m, Karang = 28 m. Selisih Berhala dan Karang = 32 - 28 = 4 meter (Berhala lebih tinggi)." },
+        { topic: "DISKON & PAJAK BELANJA", cat: "Aritmetika Sosial", stimulus: "Sebuah tas sekolah di pusat perbelanjaan Batam berlabel harga Rp300.000,00 dengan diskon 30%, namun dikenai pajak PPN 10% dari harga setelah diskon.", questions: ["Berapa harga akhir tas sekolah yang harus dibayar di kasir?"], answer: "Setelah diskon 30%: 70% × Rp300.000 = Rp210.000. Ditambah PPN 10% (Rp21.000) = Rp231.000,00." },
+        { topic: "KECEPATAN RATA-RATA PULANG-PERGI", cat: "Kecepatan Harmonik", stimulus: "Sebuah kapal berangkat dari pulau A ke pulau B sejauh 60 km dengan kecepatan 30 km/jam, lalu kembali dari B ke A dengan kecepatan 20 km/jam.", questions: ["Berapa km/jam kecepatan rata-rata kapal untuk seluruh perjalanan pulang-pergi tersebut?"], answer: "Waktu pergi = 60÷30 = 2 jam. Waktu pulang = 60÷20 = 3 jam. Total jarak = 120 km, total waktu = 5 jam. Rata-rata = 120 ÷ 5 = 24 km/jam." },
+        { topic: "TABUNGAN BERJENJANG", cat: "Deret Aritmetika", stimulus: "Setiap bulan Sinta menabung di bank sekolah: bulan pertama Rp50.000,00, bulan kedua Rp60.000,00, bulan ketiga Rp70.000,00, dan selalu bertambah Rp10.000,00 tiap bulan.", questions: ["Berapa total tabungan Sinta setelah menabung selama 1 tahun (12 bulan)?"], answer: "Sn = n/2 × (2a + (n-1)b) = 12/2 × (100.000 + 110.000) = 6 × 210.000 = Rp1.260.000,00." },
+        { topic: "PERBANDINGAN LUAS PERSEGI", cat: "Geometri & Rasio", stimulus: "Persegi A memiliki panjang sisi 6 cm, sedangkan Persegi B memiliki panjang sisi 12 cm (dua kali lipat sisi Persegi A).", questions: ["Berapa kali lipat luas Persegi B dibandingkan luas Persegi A?"], answer: "Luas A = 6 × 6 = 36 cm². Luas B = 12 × 12 = 144 cm². Perbandingan = 144 ÷ 36 = 4 kali lipat." },
+        { topic: "PEMBAGIAN WARISAN PERAHU", cat: "Operasi Pecahan", stimulus: "Seorang juragan kapal mewariskan 1/2 bagian hartanya untuk istri, 1/3 bagian untuk anak laki-laki, dan sisanya sebesar Rp60.000.000,00 disumbangkan untuk masjid pulau.", questions: ["Berapa rupiah total seluruh harta yang diwariskan juragan kapal tersebut?"], answer: "Sisa bagian = 1 - (1/2 + 1/3) = 1 - 5/6 = 1/6 bagian = Rp60 juta. Total harta = 6 × Rp60 juta = Rp360.000.000,00." },
+        { topic: "MODUS & RATA-RATA SEPATU", cat: "Statistika", stimulus: "Data ukuran sepatu 10 siswa tim futsal SMP adalah: 38, 39, 40, 39, 41, 39, 40, 38, 42, 39.", questions: ["Tentukan modus (ukuran terbanyak) dan rata-rata ukuran sepatu tim futsal tersebut!"], answer: "Modus = 39 (muncul 4 kali). Total = 395 ÷ 10 = Rata-rata 39,5." },
+        { topic: "PENGHEMATAN LISTRIK LED", cat: "Energi & Biaya", stimulus: "Sekolah mengganti 20 lampu neon lama (40 Watt) dengan 20 lampu LED hemat energi (15 Watt). Lampu menyala 10 jam setiap hari.", questions: ["Berapa kWh energi listrik yang dihemat sekolah dalam 30 hari?"], answer: "Hemat per lampu = 40 - 15 = 25 Watt. 20 lampu = 500 Watt = 0,5 kW. 10 jam × 30 hari = 300 jam. Hemat = 0,5 × 300 = 150 kWh." },
+        { topic: "STRATEGI MENANG PERMAINAN", cat: "Penalaran Logis", stimulus: "Dalam permainan ambil batu kerikil di pantai, terdapat 17 kerikil di meja. Dua pemain bergantian mengambil 1, 2, atau 3 kerikil. Pemain yang mengambil kerikil terakhir adalah pemenangnya.", questions: ["Jika kamu mendapat giliran pertama, berapa kerikil yang harus kamu ambil di awal agar pasti bisa menang?"], answer: "Ambil 1 kerikil (tersisa 16, kelipatan 4). Setiap lawan ambil k kerikil, kamu ambil (4 - k) kerikil sehingga kamu pasti mendapat kerikil ke-17." }
+      ]
+    };
+
+    // Susun database terstruktur 150 kartu
+    const numerasiCards = [];
+    [1, 2, 3].forEach(starLevel => {
+      const starSymbol = "★".repeat(starLevel);
+      const starLabel = starLevel === 1 ? "★ (Dasar)" : starLevel === 2 ? "★★ (Sedang)" : "★★★ (HOTS)";
+      rawCardsByStar[starLevel].forEach((item, index) => {
+        const num = index + 1;
+        numerasiCards.push({
+          uid: `num-kepri-${starLevel}-${num}`,
+          number: num,
+          starLevel: starLevel,
+          difficulty: starSymbol,
+          difficultyLabel: starLabel,
+          topic: item.topic,
+          categoryName: item.cat,
+          stimulus: item.stimulus,
+          questions: item.questions,
+          answer: item.answer
+        });
+      });
+    });
+
+    // Tema Warna Bernuansa Matematika & Bahari Kepri
+    const starThemes = {
+      1: {
+        title: "BINTANG 1 (★) — NUMERASI DASAR",
+        subtitle: "Fokus: Operasi Hitung, Uang, Waktu, & Satuan Konteks Kepri (50 Kartu)",
+        gradient: "from-cyan-600 via-teal-600 to-emerald-700",
+        badge: "bg-teal-600",
+        border: "border-teal-500",
+        tabActive: "bg-teal-600 text-white shadow-sm",
+        lightBg: "bg-teal-50",
+        textAccent: "text-teal-700"
+      },
+      2: {
+        title: "BINTANG 2 (★★) — NUMERASI SEDANG",
+        subtitle: "Fokus: Pecahan, Persentase, Skala, Rasio, & Statistika Dasar (50 Kartu)",
+        gradient: "from-indigo-600 via-blue-700 to-sky-700",
+        badge: "bg-indigo-600",
+        border: "border-indigo-500",
+        tabActive: "bg-indigo-600 text-white shadow-sm",
+        lightBg: "bg-indigo-50",
+        textAccent: "text-indigo-700"
+      },
+      3: {
+        title: "BINTANG 3 (★★★) — NUMERASI HOTS",
+        subtitle: "Fokus: Penalaran Multilangkah, Optimasi, & Pemodelan Matematika (50 Kartu)",
+        gradient: "from-violet-600 via-purple-700 to-fuchsia-700",
+        badge: "bg-purple-600",
+        border: "border-purple-500",
+        tabActive: "bg-purple-600 text-white shadow-sm",
+        lightBg: "bg-purple-50",
+        textAccent: "text-purple-700"
+      }
+    };
+
+    // STATE APLIKASI
+    let currentStarLevel = 1;
+    let activeCard = null;
+    let isStimulusHidden = false;
+    let isAnswerShown = false;
+    let readCount = 0;
+    let completedCardIds = new Set(JSON.parse(localStorage.getItem('numerasi_kepri_150') || '[]'));
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderStarTabs();
+      renderCardsWall();
+      updateHeaderStats();
+      setupKeyboardShortcuts();
+    });
+
+    function updateHeaderStats() {
+      document.getElementById('completedCountText').textContent = `${completedCardIds.size}/150`;
+    }
+
+    function renderStarTabs() {
+      const container = document.getElementById('starTabs');
+      const tabs = [
+        { level: 1, label: "★ Bintang 1 (50)" },
+        { level: 2, label: "★★ Bintang 2 (50)" },
+        { level: 3, label: "★★★ Bintang 3 (50)" }
+      ];
+
+      container.innerHTML = tabs.map(tab => {
+        const active = currentStarLevel === tab.level;
+        const theme = starThemes[tab.level];
+        const doneInLevel = numerasiCards.filter(c => c.starLevel === tab.level && completedCardIds.has(c.uid)).length;
+        return `
+          <button onclick="selectStarLevel(${tab.level})"
+            class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-extrabold transition cursor-pointer flex items-center gap-1.5 ${
+              active
+                ? theme.tabActive
+                : 'text-slate-600 hover:bg-white/80'
+            }">
+            <span>${tab.label}</span>
+            <span class="text-[11px] px-1.5 py-0.5 rounded-md ${active ? 'bg-black/20 text-white' : 'bg-slate-200 text-slate-700'}">
+              ${doneInLevel}/50
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectStarLevel(level) {
+      currentStarLevel = level;
+      renderStarTabs();
+      renderCardsWall();
+    }
+
+    function renderCardsWall() {
+      const wall = document.getElementById('cardsWallContainer');
+      const cardsToRender = numerasiCards.filter(c => c.starLevel === currentStarLevel);
+      const theme = starThemes[currentStarLevel];
+
+      wall.innerHTML = `
+        <section class="bg-white/95 backdrop-blur-sm rounded-3xl p-3.5 sm:p-5 shadow-md border-2 border-indigo-100">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2.5 border-b border-slate-200/80">
+            <div class="flex items-center gap-2.5">
+              <span class="px-3 py-1 rounded-xl ${theme.badge} text-white font-display font-extrabold text-xs sm:text-sm shadow-xs">
+                ${theme.title}
+              </span>
+              <span class="text-xs sm:text-sm text-slate-600 font-medium hidden md:inline">
+                ${theme.subtitle}
+              </span>
+            </div>
+            <span class="text-xs font-bold px-3 py-1 rounded-full ${theme.lightBg} ${theme.textAccent}">
+              Sentuh Nomor 1 – 50 untuk Membuka Soal
+            </span>
+          </div>
+
+          <div class="grid grid-cols-5 sm:grid-cols-10 gap-2 sm:gap-2.5">
+            ${cardsToRender.map(card => {
+              const isDone = completedCardIds.has(card.uid);
+              return `
+                <button onclick="openCardByUid('${card.uid}')"
+                  title="Kartu #${card.number} - ${card.topic}"
+                  class="group relative rounded-2xl p-2 sm:p-2.5 flex flex-col items-center justify-center text-center transition-all duration-150 cursor-pointer shadow-sm hover:shadow-lg hover:scale-105 active:scale-95 aspect-square border-2 ${
+                    isDone
+                      ? 'bg-slate-200 text-slate-500 border-slate-300'
+                      : `bg-gradient-to-br ${theme.gradient} text-white border-white/30`
+                  }">
+
+                  <span class="text-[10px] sm:text-xs font-bold leading-none mb-0.5 ${isDone ? 'text-emerald-600' : 'text-amber-200'}">
+                    ${isDone ? '<i class="fa-solid fa-circle-check"></i>' : card.difficulty}
+                  </span>
+
+                  <span class="font-display text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-none drop-shadow-xs">
+                    ${card.number}
+                  </span>
+
+                  <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider mt-1 opacity-85">
+                    ${isDone ? 'Selesai' : 'Hitung'}
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function openCardByUid(uid) {
+      stopSpeech();
+      const card = numerasiCards.find(c => c.uid === uid);
+      if (!card) return;
+
+      activeCard = card;
+      const theme = starThemes[card.starLevel];
+
+      readCount = 0;
+      document.getElementById('readCounterText').textContent = '0/2';
+
+      // Sembunyikan kunci jawaban setiap kali kartu baru dibuka
+      isAnswerShown = false;
+      updateAnswerBoxUI();
+
+      const modalBox = document.getElementById('modalCardBox');
+      modalBox.className = `animate-pop-flip bg-white shadow-2xl border-4 ${theme.border} rounded-3xl p-5 sm:p-8 flex flex-col justify-between text-slate-800 max-h-[90vh]`;
+
+      const backBadge = document.getElementById('backCardNumber');
+      backBadge.className = `px-3.5 py-1.5 rounded-xl ${theme.badge} text-white font-display font-extrabold text-base sm:text-xl shadow-sm`;
+      backBadge.textContent = `KARTU ${card.difficulty} #${card.number}`;
+
+      document.getElementById('backTopicLabel').textContent = card.topic;
+      document.getElementById('backCategorySub').textContent = `Domain: ${card.categoryName} • Kepulauan Riau`;
+      document.getElementById('backDifficultyBadge').textContent = `TINGKAT: ${card.difficultyLabel}`;
+      document.getElementById('backStimulusText').textContent = `"${card.stimulus}"`;
+      document.getElementById('backAnswerText').textContent = card.answer;
+
+      updateStimulusVisibilityUI();
+
+      const qList = document.getElementById('backQuestionsList');
+      qList.innerHTML = card.questions.map((q, idx) => `
+        <li onclick="toggleQuestionChecked(this)"
+            class="p-3 sm:p-3.5 rounded-xl bg-white hover:bg-indigo-50/60 border border-slate-200 flex items-start gap-3 cursor-pointer transition group">
+          <span class="q-num w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-100 text-indigo-800 font-extrabold text-sm sm:text-base flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-indigo-600 group-hover:text-white transition">
+            ${idx + 1}
+          </span>
+          <span class="q-text text-slate-800 font-semibold text-base sm:text-xl leading-snug flex-1">
+            ${q}
+          </span>
+          <i class="q-check fa-regular fa-square-check text-slate-300 text-xl mt-1 transition"></i>
+        </li>
+      `).join('');
+
+      updateCompletedButtonUI(card.uid);
+
+      const modal = document.getElementById('activeCardModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      modalBox.classList.remove('animate-pop-flip');
+      void modalBox.offsetWidth;
+      modalBox.classList.add('animate-pop-flip');
+    }
+
+    function closeCardModal() {
+      stopSpeech();
+      const modal = document.getElementById('activeCardModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeCard = null;
+      renderStarTabs();
+      renderCardsWall();
+      updateHeaderStats();
+    }
+
+    function handleBackdropClick(event) {
+      if (event.target.id === 'activeCardModal') {
+        closeCardModal();
+      }
+    }
+
+    function pickRandomCard() {
+      const pool = numerasiCards.filter(c => c.starLevel === currentStarLevel);
+      const uncompleted = pool.filter(c => !completedCardIds.has(c.uid));
+      const targetPool = uncompleted.length > 0 ? uncompleted : pool;
+
+      const randomCard = targetPool[Math.floor(Math.random() * targetPool.length)];
+      openCardByUid(randomCard.uid);
+    }
+
+    // TOGGLE KUNCI JAWABAN & CARA PENYELESAIAN
+    function toggleAnswerBox() {
+      isAnswerShown = !isAnswerShown;
+      updateAnswerBoxUI();
+    }
+
+    function updateAnswerBoxUI() {
+      const box = document.getElementById('answerBoxWrapper');
+      const btnText = document.getElementById('ansBtnText');
+      if (isAnswerShown) {
+        box.classList.remove('hidden');
+        btnText.textContent = 'Sembunyikan Kunci';
+      } else {
+        box.classList.add('hidden');
+        btnText.textContent = 'Lihat Kunci & Cara';
+      }
+    }
+
+    function toggleStimulusVisibility() {
+      isStimulusHidden = !isStimulusHidden;
+      updateStimulusVisibilityUI();
+    }
+
+    function updateStimulusVisibilityUI() {
+      const wrapper = document.getElementById('stimulusTextWrapper');
+      const placeholder = document.getElementById('stimulusHiddenPlaceholder');
+      const eyeIcon = document.getElementById('eyeIcon');
+      const eyeText = document.getElementById('eyeText');
+
+      if (isStimulusHidden) {
+        wrapper.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        eyeIcon.className = 'fa-solid fa-eye';
+        eyeText.textContent = 'Tampilkan Teks';
+      } else {
+        wrapper.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        eyeIcon.className = 'fa-solid fa-eye-slash';
+        eyeText.textContent = 'Sembunyikan Teks';
+      }
+    }
+
+    function incrementReadCount() {
+      readCount = (readCount + 1) % 3;
+      document.getElementById('readCounterText').textContent = `${readCount}/2`;
+    }
+
+    function speakStimulus() {
+      if (!('speechSynthesis' in window) || !activeCard) return;
+
+      if (window.speechSynthesis.speaking) {
+        stopSpeech();
+        return;
+      }
+
+      const fullTextToRead = `${activeCard.stimulus}. Pertanyaannya: ${activeCard.questions.join(' ')}`;
+      const utterance = new SpeechSynthesisUtterance(fullTextToRead);
+      utterance.lang = 'id-ID';
+      utterance.rate = 0.90;
+
+      const speakIcon = document.getElementById('speakIcon');
+      const speakText = document.getElementById('speakText');
+
+      utterance.onstart = () => {
+        speakIcon.className = 'fa-solid fa-stop';
+        speakText.textContent = 'Berhenti';
+        if (readCount < 2) {
+          readCount++;
+          document.getElementById('readCounterText').textContent = `${readCount}/2`;
+        }
+      };
+
+      utterance.onend = () => {
+        speakIcon.className = 'fa-solid fa-play';
+        speakText.textContent = 'Putar Suara';
+      };
+
+      utterance.onerror = () => {
+        speakIcon.className = 'fa-solid fa-play';
+        speakText.textContent = 'Putar Suara';
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+      }
+      const speakIcon = document.getElementById('speakIcon');
+      const speakText = document.getElementById('speakText');
+      if (speakIcon && speakText) {
+        speakIcon.className = 'fa-solid fa-play';
+        speakText.textContent = 'Putar Suara';
+      }
+    }
+
+    function toggleQuestionChecked(liElement) {
+      const checkIcon = liElement.querySelector('.q-check');
+      const qText = liElement.querySelector('.q-text');
+      const isChecked = liElement.classList.toggle('bg-emerald-50');
+
+      if (isChecked) {
+        liElement.classList.remove('bg-white');
+        liElement.classList.add('border-emerald-300');
+        checkIcon.className = 'q-check fa-solid fa-square-check text-emerald-600 text-xl mt-1';
+        qText.classList.add('text-emerald-950');
+      } else {
+        liElement.classList.add('bg-white');
+        liElement.classList.remove('border-emerald-300');
+        checkIcon.className = 'q-check fa-regular fa-square-check text-slate-300 text-xl mt-1';
+        qText.classList.remove('text-emerald-950');
+      }
+    }
+
+    function toggleCardCompleted() {
+      if (!activeCard) return;
+      if (completedCardIds.has(activeCard.uid)) {
+        completedCardIds.delete(activeCard.uid);
+      } else {
+        completedCardIds.add(activeCard.uid);
+      }
+      localStorage.setItem('numerasi_kepri_150', JSON.stringify([...completedCardIds]));
+      updateCompletedButtonUI(activeCard.uid);
+      updateHeaderStats();
+    }
+
+    function updateCompletedButtonUI(uid) {
+      const btn = document.getElementById('btnMarkDone');
+      const done = completedCardIds.has(uid);
+      if (done) {
+        btn.className = "px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center gap-2 transition cursor-pointer bg-emerald-600 text-white border border-emerald-600 shadow-sm";
+        btn.innerHTML = `<i class="fa-solid fa-circle-check text-lg"></i><span>Kartu Sudah Selesai</span>`;
+      } else {
+        btn.className = "px-5 py-2.5 rounded-xl font-bold text-sm sm:text-base flex items-center gap-2 transition cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300";
+        btn.innerHTML = `<i class="fa-regular fa-circle-check text-lg"></i><span>Tandai Kartu Selesai</span>`;
+      }
+    }
+
+    function resetProgress() {
+      completedCardIds.clear();
+      localStorage.removeItem('numerasi_kepri_150');
+      renderStarTabs();
+      renderCardsWall();
+      updateHeaderStats();
+    }
+
+    function toggleFullScreen() {
+      const icon = document.getElementById('fullscreenIcon');
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+        icon.className = 'fa-solid fa-compress text-base sm:text-lg';
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+          icon.className = 'fa-solid fa-expand text-base sm:text-lg';
+        }
+      }
+    }
+
+    function setupKeyboardShortcuts() {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activeCard) {
+          closeCardModal();
+        }
+      });
+    }
+  </script>
+</body>
+</html>
